@@ -1,0 +1,23 @@
+name: Build APK
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: unzip -o VisionApp.zip
+      - name: Download hand tracking
+        run: |
+          A="$PWD/VisionApp/app/src/main/assets"
+          npm pack @mediapipe/tasks-vision@0.10.35
+          tar xzf mediapipe-tasks-vision-0.10.35.tgz
+          cp package/vision_bundle.mjs "$A/"
+          cp -r package/wasm "$A/wasm"
+          curl -fL -o "$A/hand_landmarker.task" https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full/resolve/main/hand_landmarker.task
+      - run: cd VisionApp && gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: VisionVR-apk, path: VisionApp/app/build/outputs/apk/debug/app-debug.apk }
